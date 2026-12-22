@@ -33,7 +33,7 @@ public class WatchdogReceiver extends BroadcastReceiver {
 
     public static void setWatchdogReceiverDelegate(WatchdogReceiverDelegate watchdogReceiverDelegate) {
         delegate = watchdogReceiverDelegate;
-        if (activationCache != null) {
+        if (delegate != null && activationCache != null) {
             delegate.onReceive(activationCache.getContext(), activationCache.getIntent());
             activationCache = null;
         }

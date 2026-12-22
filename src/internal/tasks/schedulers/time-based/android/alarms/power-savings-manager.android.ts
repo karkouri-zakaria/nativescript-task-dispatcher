@@ -15,7 +15,8 @@ export class PowerSavingsManager {
       .getApplicationContext()
       .getSystemService(android.content.Context.POWER_SERVICE),
     private skdVersion = android.os.Build.VERSION.SDK_INT,
-    private activityGetter = () => Application.android.foregroundActivity
+    private activityGetter: () => android.app.Activity = () =>
+      Application.android.foregroundActivity
   ) {
     this.logger = getLogger("PowerSavingsManager");
     this.appPackage = Utils.android.getApplicationContext().getPackageName();

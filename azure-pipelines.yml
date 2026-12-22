@@ -15,17 +15,17 @@ pool:
 steps:
 - task: NodeTool@0
   inputs:
-    versionSpec: '16.x'
+    versionSpec: '22.x'
   displayName: 'Install Node.js'
 
 - task: JavaToolInstaller@0
   inputs:
-    versionSpec: '11'
+    versionSpec: '17'
     jdkArchitectureOption: 'x64'
     jdkSourceOption: 'PreInstalled'
 
 - script: |
-    echo no | npm install -g nativescript
+    echo no | npm install -g nativescript@9.1.2
     ns usage-reporting disable
     ns error-reporting disable
   displayName: 'Install NativeScript CLI'
@@ -33,13 +33,14 @@ steps:
 - script: |
     cd src
     npm install
-    npm run ci.tslint
-  displayName: 'Lint'
+    npm run tsc
+    npm run ci.lint
+  displayName: 'Build & Lint'
 
 - script: |
     cd demo
     npm install
-    ns build android --bundle --env.uglify --env.snapshot
+    ns build android --env.uglify
   displayName: 'Build'
 
 - script: |

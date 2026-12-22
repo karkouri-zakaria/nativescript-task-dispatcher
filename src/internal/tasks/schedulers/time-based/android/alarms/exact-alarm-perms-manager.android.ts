@@ -13,7 +13,8 @@ export class ExactAlarmPermsManager {
       .getApplicationContext()
       .getSystemService(android.content.Context.ALARM_SERVICE),
     private skdVersion = android.os.Build.VERSION.SDK_INT,
-    private activityGetter = () => Application.android.foregroundActivity
+    private activityGetter: () => android.app.Activity = () =>
+      Application.android.foregroundActivity
   ) {
     this.logger = getLogger("ExactAlarmPermsManager");
     this.appPackage = Utils.android.getApplicationContext().getPackageName();

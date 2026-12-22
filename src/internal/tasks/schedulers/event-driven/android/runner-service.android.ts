@@ -25,6 +25,7 @@ export class TaskChainRunnerService
 
   private executionStart: number;
   private timeoutIds: Set<NodeJS.Timeout>;
+  private activeExecutionIds: Set<string>;
   private taskChainCount: number;
   private killed: boolean;
 
@@ -38,6 +39,7 @@ export class TaskChainRunnerService
     this.wakeLock.acquire();
 
     this.timeoutIds = new Set();
+    this.activeExecutionIds = new Set();
     this.taskChainCount = 0;
     this.killed = false;
 
@@ -69,8 +71,21 @@ export class TaskChainRunnerService
     return android.app.Service.START_REDELIVER_INTENT;
   }
 
+  public onTimeout(startId: number, fgsType: number): void {
+    this.logger.warn(
+      `OS service timeout received (startId=${startId}, fgsType=${fgsType}). Stopping gracefully.`
+    );
+    for (const id of this.activeExecutionIds) {
+      emit(createEvent(TaskDispatcherEvent.TaskExecutionTimedOut, { id }));
+    }
+    this.activeExecutionIds.clear();
+    this.gracefullyStop();
+  }
+
   public onDestroy(): void {
     this.logger.debug("onDestroy called");
+    this.gracefullyStop();
+    this.nativeService = null;
   }
 
   private initializeExecutionWindow() {
@@ -123,6 +138,7 @@ export class TaskChainRunnerService
       launchEvent.id = params.eventId;
     }
     const { id } = launchEvent;
+    this.activeExecutionIds.add(id);
 
     const timeoutEvent = createEvent(
       TaskDispatcherEvent.TaskExecutionTimedOut,
@@ -157,6 +173,7 @@ export class TaskChainRunnerService
             `Task chain with id (${launchEvent.id}) finished its execution`
           );
           this.timeoutIds.delete(timeoutId);
+          this.activeExecutionIds.delete(launchEvent.id);
           clearTimeout(timeoutId);
           resolve();
         }
@@ -184,12 +201,16 @@ export class TaskChainRunnerService
   }
 
   private gracefullyStop() {
-    this.logger.debug("Stopping service");
-    this.killWithFire();
+    if (this.nativeService && !this.killed) {
+      this.logger.debug("Stopping service");
+      this.killWithFire();
+    }
     for (const timeoutId of this.timeoutIds) {
       clearTimeout(timeoutId);
     }
-    if (this.wakeLock.isHeld()) {
+    this.timeoutIds.clear();
+    this.activeExecutionIds.clear();
+    if (this.wakeLock && this.wakeLock.isHeld()) {
       this.wakeLock.release();
       this.logger.debug("Lock released");
     }

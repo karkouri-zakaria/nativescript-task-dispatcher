@@ -10,7 +10,9 @@ import es.uji.geotec.taskdispatcher.common.ReceiverActivationCache;
 
 public class BootReceiver extends BroadcastReceiver {
 
-    private static String tag = "BootReceive";
+    private static final String TAG = "BootReceiver";
+    private static final String ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED =
+            "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED";
 
     @SuppressLint("StaticFieldLeak")
     private static ReceiverActivationCache activationCache;
@@ -18,22 +20,30 @@ public class BootReceiver extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context context, Intent intent) {
-        if (context == null || !Intent.ACTION_BOOT_COMPLETED.equalsIgnoreCase(intent.getAction())) {
+        if (context == null || intent == null) {
             return;
         }
 
-        Log.d(tag, "Native boot completed! Wait for it...");
+        String action = intent.getAction();
+        boolean isSupportedAction =
+                Intent.ACTION_BOOT_COMPLETED.equalsIgnoreCase(action)
+                        || ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED.equalsIgnoreCase(action);
+        if (!isSupportedAction) {
+            return;
+        }
+
+        Log.d(TAG, "Native boot/permission event received (" + action + ")! Wait for it...");
         if (delegate != null) {
             delegate.onReceive(context, intent);
         } else {
-            Log.w(tag, "Receiver delegate was not set! Caching method call...");
+            Log.w(TAG, "Receiver delegate was not set! Caching method call...");
             activationCache = new ReceiverActivationCache(context, intent);
         }
     }
 
     public static void setBootReceiverDelegate(BootReceiverDelegate bootReceiverDelegate) {
         delegate = bootReceiverDelegate;
-        if (activationCache != null) {
+        if (delegate != null && activationCache != null) {
             delegate.onReceive(activationCache.getContext(), activationCache.getIntent());
             activationCache = null;
         }

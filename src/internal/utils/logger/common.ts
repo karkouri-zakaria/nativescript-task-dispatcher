@@ -24,7 +24,7 @@ export abstract class AbstractLogger implements Logger {
     this.logError(
       this.formatMessage(
         LogType.Error,
-        !!message.stack ? message.stack : message
+        message && message.stack ? message.stack : message
       )
     );
   }

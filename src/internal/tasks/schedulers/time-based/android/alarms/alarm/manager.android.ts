@@ -40,7 +40,16 @@ export class AndroidAlarmManager extends AbstractAlarmManager {
     const triggerAtMillis = now() + interval;
     const pendingIntent = this.getPendingIntent();
 
-    if (this.sdkVersion >= 23) {
+    if (this.sdkVersion >= 31 && !this.osAlarmManager.canScheduleExactAlarms()) {
+      this.logger.warn(
+        "SCHEDULE_EXACT_ALARM permission is not granted; falling back to inexact setAndAllowWhileIdle alarm."
+      );
+      this.osAlarmManager.setAndAllowWhileIdle(
+        alarmType,
+        triggerAtMillis,
+        pendingIntent
+      );
+    } else if (this.sdkVersion >= 23) {
       this.osAlarmManager.setExactAndAllowWhileIdle(
         alarmType,
         triggerAtMillis,

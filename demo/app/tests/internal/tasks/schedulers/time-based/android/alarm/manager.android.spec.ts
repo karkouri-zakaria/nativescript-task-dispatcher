@@ -20,6 +20,7 @@ describe("Android alarm manager", () => {
             23
         );
         spyOn(systemAlarmManager, "setExactAndAllowWhileIdle");
+        spyOn(systemAlarmManager, "setAndAllowWhileIdle");
         spyOn(systemAlarmManager, "setExact");
         spyOn(systemAlarmManager, "set");
         spyOn(systemAlarmManager, "cancel");
@@ -74,6 +75,24 @@ describe("Android alarm manager", () => {
         ).not.toHaveBeenCalled();
         expect(systemAlarmManager.setExact).not.toHaveBeenCalled();
         expect(systemAlarmManager.set).toHaveBeenCalled();
+        expect(alarmManager.alarmUp).toBeTruthy();
+    });
+
+    it("falls back to inexact setAndAllowWhileIdle on API 31+ when exact alarm permission is denied", () => {
+        spyOn(systemAlarmManager, "canScheduleExactAlarms").and.returnValue(
+            false
+        );
+        alarmManager = new AndroidAlarmManager(
+            systemAlarmManager,
+            powerSavingsManager,
+            34
+        );
+        alarmManager.set(interval);
+        expect(systemAlarmManager.canScheduleExactAlarms).toHaveBeenCalled();
+        expect(systemAlarmManager.setAndAllowWhileIdle).toHaveBeenCalled();
+        expect(
+            systemAlarmManager.setExactAndAllowWhileIdle
+        ).not.toHaveBeenCalled();
         expect(alarmManager.alarmUp).toBeTruthy();
     });
 

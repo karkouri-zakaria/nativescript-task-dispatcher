@@ -2,6 +2,7 @@ import { Utils } from "@nativescript/core";
 
 import { TaskChainLauncher } from "..";
 import { EventData } from "../../../../events";
+import { getLogger } from "../../../../utils/logger";
 import { createTaskChainRunnerServiceIntent } from "./intents.android";
 
 export class AndroidTaskChainLauncher implements TaskChainLauncher {
@@ -16,7 +17,13 @@ export class AndroidTaskChainLauncher implements TaskChainLauncher {
       }
     );
 
-    context.startService(startTaskChainRunnerService);
+    try {
+      context.startService(startTaskChainRunnerService);
+    } catch (err) {
+      getLogger("AndroidTaskChainLauncher").error(
+        `Failed to start TaskChainRunnerService for event "${launchEvent}" (background start may be restricted on Android 12+): ${err}`
+      );
+    }
   }
 }
 

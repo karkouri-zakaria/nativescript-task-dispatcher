@@ -1,6 +1,6 @@
 {
   "compilerOptions": {
-    "target": "ES2017",
+    "target": "ES2020",
     "module": "esnext",
     "moduleResolution": "node",
     "declaration": true,
@@ -9,18 +9,22 @@
     "emitDecoratorMetadata": true,
     "experimentalDecorators": true,
     "skipLibCheck": true,
-    "downlevelIteration": true,
-    "lib": ["es6", "dom"],
+    "lib": ["ES2020", "dom"],
     "sourceMap": true,
     "pretty": true,
     "allowUnreachableCode": false,
     "allowUnusedLabels": false,
     "noEmitHelpers": true,
-    "noEmitOnError": false,
+    "noEmitOnError": true,
     "noImplicitAny": false,
     "noImplicitReturns": true,
-    "noImplicitUseStrict": false,
-    "noFallthroughCasesInSwitch": true
+    "noFallthroughCasesInSwitch": true,
+    "baseUrl": ".",
+    "paths": {
+      "@triniwiz/nativescript-couchbase": [
+        "./node_modules/@triniwiz/nativescript-couchbase/index.d.ts"
+      ]
+    }
   },
   "exclude": ["node_modules"],
   "compileOnSave": false

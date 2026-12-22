@@ -14,6 +14,10 @@ export abstract class Task {
     return this._taskConfig.outputEventNames;
   }
 
+  get foregroundServiceTypes(): Array<ForegroundServiceType> {
+    return this._taskConfig.foregroundServiceTypes;
+  }
+
   private _taskConfig: TaskConfig;
   private _taskParams: TaskParams;
   private _invocationEvent: DispatchableEvent;
@@ -204,6 +208,9 @@ export abstract class Task {
   private configureTask(taskConfig: TaskConfig) {
     this._taskConfig = {
       foreground: taskConfig.foreground,
+      foregroundServiceTypes: taskConfig.foregroundServiceTypes
+        ? [...taskConfig.foregroundServiceTypes]
+        : [],
       outputEventNames:
         taskConfig.outputEventNames && taskConfig.outputEventNames.length > 0
           ? taskConfig.outputEventNames
@@ -304,8 +311,14 @@ export abstract class Task {
   }
 }
 
+export type ForegroundServiceType =
+  | "dataSync"
+  | "location"
+  | "connectedDevice";
+
 export interface TaskConfig {
   foreground?: boolean;
+  foregroundServiceTypes?: Array<ForegroundServiceType>;
   outputEventNames?: Array<string>;
 }
 

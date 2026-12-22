@@ -151,6 +151,8 @@ declare namespace es {
               param1: number,
               param2: number
             ): number;
+            public onTimeout(param0: number): void;
+            public onTimeout(param0: number, param1: number): void;
           }
         }
       }
@@ -179,6 +181,7 @@ declare namespace es {
                 param2: number
               ): number;
               onDestroy(): void;
+              onTimeout?(param0: number, param1: number): void;
             });
             public constructor();
             public onDestroy(): void;
@@ -188,6 +191,7 @@ declare namespace es {
               param1: number,
               param2: number
             ): number;
+            public onTimeout?(param0: number, param1: number): void;
           }
         }
       }
@@ -285,6 +289,32 @@ declare namespace es {
     export namespace geotec {
       export namespace taskdispatcher {
         export namespace common {
+          export class ForegroundServiceCompat {
+            public static class: java.lang.Class<
+              es.uji.geotec.taskdispatcher.common.ForegroundServiceCompat
+            >;
+            public static startForeground(
+              param0: globalAndroid.app.Service,
+              param1: number,
+              param2: globalAndroid.app.Notification,
+              param3: number
+            ): void;
+            public static stopForeground(
+              param0: globalAndroid.app.Service,
+              param1: boolean
+            ): void;
+          }
+        }
+      }
+    }
+  }
+}
+
+declare namespace es {
+  export namespace uji {
+    export namespace geotec {
+      export namespace taskdispatcher {
+        export namespace common {
           export class ReceiverActivationCache {
             public static class: java.lang.Class<
               es.uji.geotec.taskdispatcher.common.ReceiverActivationCache
@@ -353,6 +383,7 @@ declare namespace es {
                 param2: number
               ): number;
               onDestroy(): void;
+              onTimeout?(param0: number, param1: number): void;
             });
             public constructor();
             public onDestroy(): void;
@@ -362,6 +393,7 @@ declare namespace es {
               param1: number,
               param2: number
             ): number;
+            public onTimeout?(param0: number, param1: number): void;
           }
         }
       }
@@ -392,6 +424,8 @@ declare namespace es {
               param1: number,
               param2: number
             ): number;
+            public onTimeout(param0: number): void;
+            public onTimeout(param0: number, param1: number): void;
           }
         }
       }
@@ -420,6 +454,7 @@ declare namespace es {
                 param2: number
               ): number;
               onDestroy(): void;
+              onTimeout?(param0: number, param1: number): void;
             });
             public constructor();
             public onDestroy(): void;
@@ -429,6 +464,7 @@ declare namespace es {
               param1: number,
               param2: number
             ): number;
+            public onTimeout?(param0: number, param1: number): void;
           }
         }
       }

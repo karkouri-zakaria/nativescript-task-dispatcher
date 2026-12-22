@@ -1,17 +1,14 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="es.uji.geotec.taskdispatcher">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!--Describe the permissions, features or other configurations required by your plugin for Android.
-        To read more about android permissions go to https://developer.android.com/guide/topics/permissions/index.html -->
-    <!--EXAMPLE: uses-permission android:name="android.permission.INTERNET"/> -->
-
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
-    <uses-permission android:name="android.permission.WAKE_LOCK"/>
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
-    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 
     <application>
-        <receiver android:name=".BootReceiver"
+        <receiver
+            android:name=".BootReceiver"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
@@ -27,6 +24,14 @@
             android:name=".alarms.WatchdogReceiver"
             android:exported="false" />
 
+        <!--
+            AlarmRunnerService supports location, connectedDevice, and dataSync foreground tasks.
+            Sensor plugins (e.g., @awarns/geolocation, @awarns/ble) declare FOREGROUND_SERVICE_LOCATION
+            or FOREGROUND_SERVICE_CONNECTED_DEVICE as needed; at runtime, startForeground passes ONLY
+            the exact foregroundServiceType bitmask required by the running batch (defaulting to dataSync).
+            Apps that want to narrow the declared types for Play Store review can override
+            android:foregroundServiceType using tools:replace="android:foregroundServiceType".
+        -->
         <service
             android:name=".alarms.AlarmRunnerService"
             android:exported="false"
@@ -34,7 +39,8 @@
 
         <service
             android:name=".runners.TaskChainRunnerService"
-            android:exported="false" />
+            android:exported="false"
+            android:foregroundServiceType="shortService" />
 
     </application>
 </manifest>

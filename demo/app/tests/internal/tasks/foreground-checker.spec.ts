@@ -53,6 +53,11 @@ describe("Foreground checker", () => {
         );
         expect(requiresForeground).toBeFalse();
     });
+
+    it("collects declared foreground service types across a task chain", () => {
+        const types = checker.foregroundServiceTypesThroughChain("dummyTask");
+        expect(types.size).toBe(0);
+    });
 });
 
 function createFakeEntryList(): Array<BrowserEntry> {

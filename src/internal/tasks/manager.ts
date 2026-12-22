@@ -2,6 +2,7 @@ import { PlannedTask, PlanningType } from "./planner/planned-task";
 import { PlannedTasksStore } from "../persistence/planned-tasks-store";
 import { now } from "../utils/time";
 import { ForegroundChecker } from "./foreground-checker";
+import { ForegroundServiceType } from "./task";
 
 export class TaskManager {
   private _allTasks: Array<PlannedTask>;
@@ -22,15 +23,27 @@ export class TaskManager {
 
   async requiresForeground(): Promise<boolean> {
     const tasksToRun = await this.tasksToRun();
-    for (let task of tasksToRun) {
-      const requiresForeground = this.foregroundChecker.requiresForegroundThroughChain(
-        task.name
-      );
+    for (const task of tasksToRun) {
+      const requiresForeground =
+        this.foregroundChecker.requiresForegroundThroughChain(task.name);
       if (requiresForeground) {
         return true;
       }
     }
     return false;
+  }
+
+  async foregroundServiceTypes(): Promise<Array<ForegroundServiceType>> {
+    const tasksToRun = await this.tasksToRun();
+    const types = new Set<ForegroundServiceType>();
+    for (const task of tasksToRun) {
+      for (const fgsType of this.foregroundChecker.foregroundServiceTypesThroughChain(
+        task.name
+      )) {
+        types.add(fgsType);
+      }
+    }
+    return [...types];
   }
 
   async willContinue(): Promise<boolean> {

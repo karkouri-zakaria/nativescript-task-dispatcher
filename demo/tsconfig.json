@@ -1,22 +1,23 @@
 {
   "compilerOptions": {
     "module": "esnext",
-    "target": "es2017",
+    "target": "ES2020",
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true,
     "noEmitHelpers": true,
     "noEmitOnError": true,
     "skipLibCheck": true,
-    "downlevelIteration": true,
     "lib": [
-      "es6",
-      "dom",
-      "es2017"
+      "ES2020",
+      "dom"
     ],
     "baseUrl": ".",
     "paths": {
       "~/*": [
         "app/*"
+      ],
+      "@triniwiz/nativescript-couchbase": [
+        "./node_modules/@triniwiz/nativescript-couchbase/index.d.ts"
       ],
       "*": [
         "./node_modules/*"

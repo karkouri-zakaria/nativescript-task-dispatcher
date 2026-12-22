@@ -15,6 +15,7 @@ import { getWatchDogReceiver } from "./internal/tasks/schedulers/time-based/andr
 import { getTaskChainRunnerService } from "./internal/tasks/schedulers/event-driven/android/runner-service.android";
 import { getPowerSavingsManager } from "./internal/tasks/schedulers/time-based/android/alarms/power-savings-manager.android";
 import { getExactAlarmPermsManager } from "./internal/tasks/schedulers/time-based/android/alarms/exact-alarm-perms-manager.android";
+import { getNotificationPermsManager } from "./internal/tasks/schedulers/time-based/android/alarms/notification-perms-manager.android";
 
 const BATTERY_OPTIMIZATIONS_THRESHOLD = 15 * 60;
 
@@ -38,6 +39,9 @@ class TaskDispatcher extends Common {
     if (!getExactAlarmPermsManager().isGranted()) {
       return Promise.resolve(false);
     }
+    if (this.requiresNotificationPermission()) {
+      return Promise.resolve(false);
+    }
     return super.isReady();
   }
 
@@ -49,7 +53,17 @@ class TaskDispatcher extends Common {
     if (!exactAlarmPermsManager.isGranted()) {
       await exactAlarmPermsManager.request();
     }
+    if (this.requiresNotificationPermission()) {
+      await getNotificationPermsManager().request();
+    }
     return super.prepare();
+  }
+
+  private requiresNotificationPermission(): boolean {
+    if (taskGraphBrowser.any((task) => !task.instance.runsInBackground())) {
+      return !getNotificationPermsManager().isGranted();
+    }
+    return false;
   }
 
   private requiresDisablingBatteryOptimizations(): boolean {
@@ -106,6 +120,8 @@ class TaskDispatcher extends Common {
           getAlarmRunnerService().onCreate(nativeService),
         onStartCommand: (intent, flags, startId) =>
           getAlarmRunnerService().onStartCommand(intent, flags, startId),
+        onTimeout: (startId, fgsType) =>
+          getAlarmRunnerService().onTimeout(startId, fgsType),
         onDestroy: () => getAlarmRunnerService().onDestroy(),
       })
     );
@@ -127,6 +143,8 @@ class TaskDispatcher extends Common {
           getTaskChainRunnerService().onCreate(nativeService),
         onStartCommand: (intent, flags, startId) =>
           getTaskChainRunnerService().onStartCommand(intent, flags, startId),
+        onTimeout: (startId, fgsType) =>
+          getTaskChainRunnerService().onTimeout(startId, fgsType),
         onDestroy: () => getTaskChainRunnerService().onDestroy(),
       })
     );

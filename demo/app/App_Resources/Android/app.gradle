@@ -10,8 +10,12 @@
 // create a file named before-plugins.gradle in the current directory and place it there
 
 android {
+  compileSdk = 37
+  buildToolsVersion = "37.0.0"
+
   defaultConfig {
-    minSdkVersion 22
+    minSdkVersion 24
+    targetSdkVersion 37
     generatedDensities = []
   }
   aaptOptions {

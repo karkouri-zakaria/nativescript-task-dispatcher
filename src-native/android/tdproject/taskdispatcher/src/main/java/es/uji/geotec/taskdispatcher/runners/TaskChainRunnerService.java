@@ -38,8 +38,33 @@ public class TaskChainRunnerService extends Service {
         }
 
         Log.w(tag, "Service delegate was not set! Caching method call...");
+        if (activationCache == null) {
+            activationCache = new ServiceActivationCache();
+            activationCache.onCreateEarlyCalled(this);
+        }
         activationCache.onStartCommandEarlyCalled(intent, flags, startId);
         return START_REDELIVER_INTENT;
+    }
+
+    @Override
+    public void onTimeout(int startId) {
+        handleTimeout(startId, 0);
+    }
+
+    @Override
+    public void onTimeout(int startId, int fgsType) {
+        handleTimeout(startId, fgsType);
+    }
+
+    private void handleTimeout(int startId, int fgsType) {
+        Log.w(tag, "Native onTimeout called (startId=" + startId + ", fgsType=" + fgsType + ")");
+        if (delegate != null) {
+            delegate.onTimeout(startId, fgsType);
+        } else {
+            Log.w(tag, "Service delegate was not set during onTimeout! Stopping service immediately.");
+            activationCache = null;
+            stopSelf(startId);
+        }
     }
 
     @Override
@@ -61,7 +86,7 @@ public class TaskChainRunnerService extends Service {
 
     public static void setTaskChainRunnerServiceDelegate(TaskChainRunnerServiceDelegate serviceDelegate) {
         delegate = serviceDelegate;
-        if (activationCache == null) return;
+        if (delegate == null || activationCache == null) return;
         if (activationCache.onCreateWasEarlyCalled()) {
             delegate.onCreate(activationCache.getService());
             activationCache.onCreateEarlyCalledHandled();

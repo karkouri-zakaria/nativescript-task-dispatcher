@@ -21,6 +21,7 @@ import { PlanningType } from "../../../../../planner/planned-task";
 import { Logger, getLogger } from "../../../../../../utils/logger";
 import { now } from "../../../../../../utils/time";
 import { ForegroundChecker } from "../../../../../foreground-checker";
+import { ForegroundServiceType } from "../../../../../task";
 
 const MIN_TIMEOUT = 60000;
 const MAX_TIMEOUT = 180000;
@@ -31,8 +32,10 @@ export class AlarmRunnerService
   private nativeService: android.app.Service;
 
   private runsInForeground: boolean;
+  private foregroundServiceTypes: Array<ForegroundServiceType>;
   private timeOffset: number;
   private currentTime: number;
+  private currentExecutionId: string;
 
   private started: boolean;
   private inForeground: boolean;
@@ -48,8 +51,10 @@ export class AlarmRunnerService
     this.nativeService = nativeService;
 
     this.runsInForeground = false;
+    this.foregroundServiceTypes = [];
     this.timeOffset = 0;
     this.currentTime = now();
+    this.currentExecutionId = null;
 
     this.started = false;
     this.inForeground = false;
@@ -95,6 +100,20 @@ export class AlarmRunnerService
     return startFlag;
   }
 
+  onTimeout(startId: number, fgsType: number) {
+    this.logger.warn(
+      `OS foreground service timeout received (startId=${startId}, fgsType=${fgsType}). Stopping gracefully.`
+    );
+    if (this.currentExecutionId) {
+      emit(
+        createEvent(TaskDispatcherEvent.TaskExecutionTimedOut, {
+          id: this.currentExecutionId,
+        })
+      );
+    }
+    this.gracefullyStop();
+  }
+
   onDestroy() {
     this.logger.debug("onDestroy called");
     this.gracefullyStop();
@@ -118,10 +137,23 @@ export class AlarmRunnerService
 
   private extractInvocationArguments(intent: android.content.Intent) {
     const args = unpackAlarmRunnerServiceIntent(intent);
+    if (!args) {
+      this.logger.warn(
+        "AlarmRunnerService started with null intent; using default parameters."
+      );
+      this.runsInForeground = false;
+      this.foregroundServiceTypes = [];
+      this.timeOffset = 0;
+      this.currentTime = now();
+      return;
+    }
     this.logger.info(
-      `InvocationParams {runsInForeground=${args.runInForeground}, offset=${args.timeOffset}, invocationTime=${args.invocationTime}}`
+      `InvocationParams {runsInForeground=${args.runInForeground}, fgsTypes=${JSON.stringify(
+        args.foregroundServiceTypes
+      )}, offset=${args.timeOffset}, invocationTime=${args.invocationTime}}`
     );
     this.runsInForeground = args.runInForeground;
+    this.foregroundServiceTypes = args.foregroundServiceTypes || [];
     this.timeOffset = args.timeOffset;
     this.currentTime = args.invocationTime;
   }
@@ -130,12 +162,23 @@ export class AlarmRunnerService
     if (this.inForeground) {
       return;
     }
-    this.nativeService.startForeground(
+    const notification = createNotification(
+      this.nativeService,
+      AndroidNotification.LocationUsage
+    );
+    const fgsTypeBitmask = resolveForegroundServiceTypeBitmask(
+      this.foregroundServiceTypes
+    );
+    es.uji.geotec.taskdispatcher.common.ForegroundServiceCompat.startForeground(
+      this.nativeService,
       AndroidNotification.LocationUsage,
-      createNotification(this.nativeService, AndroidNotification.LocationUsage)
+      notification,
+      fgsTypeBitmask
     );
     this.inForeground = true;
-    this.logger.debug("Running in foreground");
+    this.logger.debug(
+      `Running in foreground (fgsTypeBitmask=${fgsTypeBitmask})`
+    );
   }
 
   private async runTasks() {
@@ -172,6 +215,7 @@ export class AlarmRunnerService
       expirationTimestamp: this.getExpirationTimestamp(executionTimeout),
     });
     const { id } = startEvent;
+    this.currentExecutionId = id;
     const timeoutEvent = createEvent(
       TaskDispatcherEvent.TaskExecutionTimedOut,
       {
@@ -203,26 +247,30 @@ export class AlarmRunnerService
 
   private gracefullyStop() {
     this.moveToBackground();
-    if (this.started) {
+    if (this.started && this.nativeService) {
       this.logger.debug("Stopping service");
       this.killWithFire();
       this.started = false;
     }
+    this.currentExecutionId = null;
     if (this.timeoutId) {
       clearTimeout(this.timeoutId);
+      this.timeoutId = null;
     }
-    if (this.wakeLock.isHeld()) {
+    if (this.wakeLock && this.wakeLock.isHeld()) {
       this.wakeLock.release();
       this.logger.debug("Lock released");
     }
   }
 
   private moveToBackground() {
-    if (!this.inForeground) {
+    if (!this.inForeground || !this.nativeService) {
       return;
     }
-    const andRemoveNotification = true;
-    this.nativeService.stopForeground(andRemoveNotification);
+    es.uji.geotec.taskdispatcher.common.ForegroundServiceCompat.stopForeground(
+      this.nativeService,
+      true
+    );
     this.inForeground = false;
     this.logger.debug("Running in background");
   }
@@ -243,6 +291,34 @@ export class AlarmRunnerService
     }
     this.logger.info(`Done running (startId=${startId})`);
   }
+}
+
+function resolveForegroundServiceTypeBitmask(
+  types: Array<ForegroundServiceType>
+): number {
+  if (android.os.Build.VERSION.SDK_INT < 29) {
+    return 0;
+  }
+
+  const ServiceInfo = android.content.pm.ServiceInfo;
+  let bitmask = 0;
+  for (const type of types) {
+    switch (type) {
+      case "location":
+        bitmask |= ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION;
+        break;
+      case "connectedDevice":
+        bitmask |= ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE;
+        break;
+      case "dataSync":
+        bitmask |= ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC;
+        break;
+    }
+  }
+
+  return bitmask !== 0
+    ? bitmask
+    : ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC;
 }
 
 function alarmRunnerWakeLock(

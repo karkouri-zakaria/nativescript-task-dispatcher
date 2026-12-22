@@ -15,6 +15,13 @@ export function createOsAlarmManagerMock(): android.app.AlarmManager {
         ): void {
             return;
         },
+        setAndAllowWhileIdle(
+            p0: number,
+            p1: number,
+            p2: android.app.PendingIntent
+        ): void {
+            return;
+        },
         setExact(p0: number, p1: number, p2: android.app.PendingIntent): void {
             return;
         },

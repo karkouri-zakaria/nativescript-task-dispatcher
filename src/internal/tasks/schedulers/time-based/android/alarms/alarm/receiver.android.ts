@@ -66,7 +66,14 @@ export class AlarmReceiver
     const tasksToRun = await this.taskManager.tasksToRun();
     if (tasksToRun.length > 0) {
       const requiresForeground = await this.taskManager.requiresForeground();
-      this.startAlarmRunnerService(context, requiresForeground);
+      const foregroundServiceTypes = requiresForeground
+        ? await this.taskManager.foregroundServiceTypes()
+        : [];
+      this.startAlarmRunnerService(
+        context,
+        requiresForeground,
+        foregroundServiceTypes
+      );
     } else {
       this.logger.warn("Alarm triggered without tasks to run!");
     }
@@ -74,20 +81,32 @@ export class AlarmReceiver
 
   private startAlarmRunnerService(
     context: android.content.Context,
-    inForeground: boolean
+    inForeground: boolean,
+    foregroundServiceTypes: Array<
+      import("../../../../../task").ForegroundServiceType
+    >
   ) {
     const startRunnerService = createAlarmRunnerServiceIntent(context, {
       runInForeground: inForeground,
       timeOffset: this.timeOffset,
       invocationTime: this.currentTime,
+      foregroundServiceTypes,
     });
-    if (inForeground) {
-      androidx.core.content.ContextCompat.startForegroundService(
-        context,
-        startRunnerService
+    try {
+      if (inForeground) {
+        androidx.core.content.ContextCompat.startForegroundService(
+          context,
+          startRunnerService
+        );
+      } else {
+        context.startService(startRunnerService);
+      }
+    } catch (err) {
+      this.logger.error(
+        `Failed to start AlarmRunnerService (inForeground=${inForeground}, fgsTypes=${JSON.stringify(
+          foregroundServiceTypes
+        )}): ${err}`
       );
-    } else {
-      context.startService(startRunnerService);
     }
   }
 }

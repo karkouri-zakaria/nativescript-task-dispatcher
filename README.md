@@ -42,7 +42,7 @@ Here **_> 1 minute tasks' scheduler_** and **_Immediate tasks' scheduler_** take
 
 ### Android
 
-Plugin supports devices running Android 5.1 Lollipop (SDK 22) to Android 12 S (SDK 31). Given that this plugin relies on exact alarms to schedule tasks in time and supports last Android 12 changes regarding exact alarm scheduling, **Android Build Tools 31.x.x+ are required**.
+Plugin v4 targets **NativeScript `9.1.x`** (Node `22+`, JDK `17+`, CLI `nativescript@9.1.2+`) and supports devices running **Android 7.0 Nougat (API 24)** (required by Couchbase Lite `4.1.3`) through **Android 17 (API 37)**. **Android Build-Tools `37.0.0`** (with `compileSdk 37` / `targetSdkVersion 37`, Gradle `8.14.3`, AGP `8.13.0`) are required. Bundled native libraries are **16 KB page-size aligned**.
 
 ### iOS
 
@@ -52,7 +52,7 @@ Plugin supports devices running Android 5.1 Lollipop (SDK 22) to Android 12 S (S
 
 Run the following command in your project's root folder.
 
-NS7+:
+NS9+ (v4):
 ```bash
 ns plugin add nativescript-task-dispatcher
 ```
@@ -92,6 +92,13 @@ If one or more of your app tasks have to run in the foreground (while in backgro
   <!--> Other strings <-->
 </resources>
 ```
+
+#### Android 13–17 permissions, foreground service types & timeouts
+
+- **Notifications (Android 13+ / API 33+):** Add `<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />` to your app manifest. When your task graph includes foreground tasks, `taskDispatcher.isReady()` checks this permission and `taskDispatcher.prepare()` prompts the user automatically.
+- **Foreground service types (Android 14+ / API 34+):** Specify `foregroundServiceTypes` (`'dataSync'`, `'location'`, and/or `'connectedDevice'`) alongside `{ foreground: true }` in `TaskConfig` so `AlarmRunnerService` passes the exact runtime bitmask to `ServiceCompat.startForeground` (defaults to `'dataSync'`). Also declare the matching `FOREGROUND_SERVICE_*` permission in your manifest (AwarNS sensor modules do this automatically). Event-driven `TaskChainRunnerService` uses standalone `shortService`.
+- **Timeouts (Android 14–15+):** Both native services implement `onTimeout(...)`, emit `TaskExecutionTimedOut` so tasks run their `onCancel` cleanup, release wake locks, and stop cleanly before Android raises a timeout exception.
+- **Exact alarms (Android 12–17):** If `SCHEDULE_EXACT_ALARM` is not granted (default-denied on fresh Android 14+ installs), the alarm manager logs a warning and falls back to `setAndAllowWhileIdle` instead of throwing `SecurityException`. When the user re-enables exact alarms in Settings, `BootReceiver` handles `ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED` automatically.
 
 #### Want to run tasks at intervals below _15 minutes_? See here.
 

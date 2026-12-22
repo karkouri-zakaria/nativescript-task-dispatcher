@@ -33,7 +33,7 @@ public class AlarmReceiver extends BroadcastReceiver {
 
     public static void setAlarmReceiverDelegate(AlarmReceiverDelegate alarmReceiverDelegate) {
         delegate = alarmReceiverDelegate;
-        if (activationCache != null) {
+        if (delegate != null && activationCache != null) {
             delegate.onReceive(activationCache.getContext(), activationCache.getIntent());
             activationCache = null;
         }
